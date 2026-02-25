@@ -1,0 +1,6 @@
+backend/insights.db
+backend/*.db
+frontend/node_modules/
+frontend/build/
+.DS_Store
+*.log
