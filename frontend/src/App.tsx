@@ -7,11 +7,13 @@ import {
   Card,
   CardContent,
   Chip,
+  Collapse,
   Container,
   Divider,
   Drawer,
   FormControl,
   Grid,
+  IconButton,
   InputLabel,
   Link,
   List,
@@ -42,6 +44,8 @@ import dayjs, { Dayjs } from "dayjs";
 import {
   AssessmentRounded,
   DashboardRounded,
+  ExpandLess,
+  ExpandMore,
   PeopleRounded,
   PersonSearchRounded,
   ReportProblemRounded,
@@ -60,6 +64,7 @@ import {
   fetchNotifications,
   fetchStages,
   fetchStuckLeads,
+  fetchSubstageObservability,
   fetchYesterdayMetrics,
   listUsers,
   login,
@@ -1020,14 +1025,71 @@ function SubStageDeepDive({ onNavigateLead }: { onNavigateLead: (leadId: string)
   const [leadStage, setLeadStage] = useState<{ stage: string; substage: string } | null>(null);
   const [stageFilter, setStageFilter] = useState<string>("");
   const [substageFilter, setSubstageFilter] = useState<string>("");
+  const [expandedHealth, setExpandedHealth] = useState<{ stage: string; substage: string } | null>(null);
+  const [healthData, setHealthData] = useState<{
+    apis: { api_name: string; p99_ms?: number; p95_ms?: number; avg_response_ms?: number; avg_screen_time_ms?: number; sample_count: number }[];
+  } | null>(null);
+  const [healthLoading, setHealthLoading] = useState(false);
   const [kibanaBase] = useState(localStorage.getItem("kibanaBase") || "");
   const [leadAssistBase] = useState(localStorage.getItem("leadAssistBase") || "");
   const prefillRef = React.useRef(false);
+
+  const healthFetchKeyRef = React.useRef<string | null>(null);
+
+  async function toggleHealthExpand(stage: string, substage: string) {
+    const key = `${stage}::${substage}`;
+    const current = expandedHealth ? `${expandedHealth.stage}::${expandedHealth.substage}` : null;
+    if (current === key) {
+      setExpandedHealth(null);
+      setHealthData(null);
+      healthFetchKeyRef.current = null;
+      return;
+    }
+    setExpandedHealth({ stage, substage });
+    setHealthLoading(true);
+    setHealthData(null);
+    healthFetchKeyRef.current = key;
+    try {
+      const res = await fetchSubstageObservability(stage, substage, windowKey);
+      if (healthFetchKeyRef.current === key) {
+        setHealthData(res);
+      }
+    } catch {
+      if (healthFetchKeyRef.current === key) {
+        setHealthData({ apis: [] });
+      }
+    } finally {
+      if (healthFetchKeyRef.current === key) {
+        setHealthLoading(false);
+      }
+    }
+  }
 
   useEffect(() => {
     fetchFunnelMetrics(windowKey)
       .then(setData)
       .catch((err) => setError((err as Error).message));
+  }, [windowKey]);
+
+  useEffect(() => {
+    if (!expandedHealth) return;
+    const stage = expandedHealth.stage;
+    const substage = expandedHealth.substage;
+    setHealthLoading(true);
+    const key = `${stage}::${substage}`;
+    healthFetchKeyRef.current = key;
+    fetchSubstageObservability(stage, substage, windowKey)
+      .then((res) => {
+        if (healthFetchKeyRef.current === key) setHealthData(res);
+      })
+      .catch(() => {
+        if (healthFetchKeyRef.current === key) setHealthData({ apis: [] });
+      })
+      .finally(() => {
+        if (healthFetchKeyRef.current === key) setHealthLoading(false);
+      });
+    // Only refetch when windowKey changes; skip initial run when expandedHealth is just set (handled by toggleHealthExpand)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [windowKey]);
 
   async function loadLeads(stage: string, substage: string) {
@@ -1161,6 +1223,7 @@ function SubStageDeepDive({ onNavigateLead }: { onNavigateLead: (leadId: string)
         <Table size="small">
           <TableHead>
             <TableRow>
+              <TableCell padding="checkbox" sx={{ width: 48 }} />
               <TableCell>Category</TableCell>
               <TableCell sx={{ maxWidth: 240, whiteSpace: "normal" }}>Sub-stage</TableCell>
               <TableCell align="right">Count</TableCell>
@@ -1170,28 +1233,88 @@ function SubStageDeepDive({ onNavigateLead }: { onNavigateLead: (leadId: string)
             </TableRow>
           </TableHead>
           <TableBody>
-            {rows.map((item) => (
-              <TableRow key={`${item.stage}-${item.substage}`}>
-                <TableCell sx={{ maxWidth: 200, whiteSpace: "normal" }}>{item.stage}</TableCell>
-                <TableCell sx={{ maxWidth: 240, whiteSpace: "normal" }}>{item.substage}</TableCell>
-                <TableCell align="right">{numberFormatter.format(item.count)}</TableCell>
-                <TableCell align="right">{item.pct_from_prev.toFixed(2)}%</TableCell>
-                <TableCell>
-                  {isFailureSubstage(item.substage) ? (
-                    <Chip label="CRITICAL" color="error" size="small" />
-                  ) : item.pct_from_prev < 90 ? (
-                    <Chip label="MONITOR" color="warning" size="small" />
-                  ) : (
-                    <Chip label="OK" color="success" size="small" />
-                  )}
-                </TableCell>
-                <TableCell>
-                  <Button size="small" variant="contained" onClick={() => loadLeads(item.stage, item.substage)}>
-                    Debug
-                  </Button>
-                </TableCell>
-              </TableRow>
-            ))}
+            {rows.map((item) => {
+              const isHealthExpanded = expandedHealth?.stage === item.stage && expandedHealth?.substage === item.substage;
+              return (
+                <React.Fragment key={`${item.stage}-${item.substage}`}>
+                  <TableRow>
+                    <TableCell padding="checkbox" sx={{ width: 48 }}>
+                      <IconButton
+                        size="small"
+                        onClick={() => toggleHealthExpand(item.stage, item.substage)}
+                        aria-label={isHealthExpanded ? "collapse API health" : "expand API health"}
+                        title="API health & observability"
+                      >
+                        {isHealthExpanded ? <ExpandLess /> : <ExpandMore />}
+                      </IconButton>
+                    </TableCell>
+                    <TableCell sx={{ maxWidth: 200, whiteSpace: "normal" }}>{item.stage}</TableCell>
+                    <TableCell sx={{ maxWidth: 240, whiteSpace: "normal" }}>{item.substage}</TableCell>
+                    <TableCell align="right">{numberFormatter.format(item.count)}</TableCell>
+                    <TableCell align="right">{item.pct_from_prev.toFixed(2)}%</TableCell>
+                    <TableCell>
+                      {isFailureSubstage(item.substage) ? (
+                        <Chip label="CRITICAL" color="error" size="small" />
+                      ) : item.pct_from_prev < 90 ? (
+                        <Chip label="MONITOR" color="warning" size="small" />
+                      ) : (
+                        <Chip label="OK" color="success" size="small" />
+                      )}
+                    </TableCell>
+                    <TableCell>
+                      <Button size="small" variant="contained" onClick={() => loadLeads(item.stage, item.substage)}>
+                        Debug
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                  <TableRow>
+                    <TableCell colSpan={7} sx={{ py: 0, borderBottom: isHealthExpanded ? undefined : "none" }}>
+                      <Collapse in={isHealthExpanded} timeout="auto" unmountOnExit>
+                        <Box sx={{ px: 2, py: 1.5, bgcolor: "action.hover" }}>
+                          <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 600 }}>
+                            API Health & Observability
+                          </Typography>
+                          {healthLoading ? (
+                            <Typography color="text.secondary" variant="body2">
+                              Loading metrics...
+                            </Typography>
+                          ) : healthData?.apis && healthData.apis.length > 0 ? (
+                            <Table size="small" sx={{ maxWidth: 640 }}>
+                              <TableHead>
+                                <TableRow>
+                                  <TableCell>API</TableCell>
+                                  <TableCell align="right">P99 (ms)</TableCell>
+                                  <TableCell align="right">P95 (ms)</TableCell>
+                                  <TableCell align="right">Avg (ms)</TableCell>
+                                  <TableCell align="right">Screen Time (ms)</TableCell>
+                                  <TableCell align="right">Samples</TableCell>
+                                </TableRow>
+                              </TableHead>
+                              <TableBody>
+                                {healthData.apis.map((api) => (
+                                  <TableRow key={api.api_name}>
+                                    <TableCell>{api.api_name}</TableCell>
+                                    <TableCell align="right">{api.p99_ms != null ? api.p99_ms.toFixed(0) : "—"}</TableCell>
+                                    <TableCell align="right">{api.p95_ms != null ? api.p95_ms.toFixed(0) : "—"}</TableCell>
+                                    <TableCell align="right">{api.avg_response_ms != null ? api.avg_response_ms.toFixed(0) : "—"}</TableCell>
+                                    <TableCell align="right">{api.avg_screen_time_ms != null ? api.avg_screen_time_ms.toFixed(0) : "—"}</TableCell>
+                                    <TableCell align="right">{api.sample_count}</TableCell>
+                                  </TableRow>
+                                ))}
+                              </TableBody>
+                            </Table>
+                          ) : (
+                            <Typography color="text.secondary" variant="body2">
+                              No API metrics configured for this substage.
+                            </Typography>
+                          )}
+                        </Box>
+                      </Collapse>
+                    </TableCell>
+                  </TableRow>
+                </React.Fragment>
+              );
+            })}
           </TableBody>
         </Table>
       </TableContainer>
@@ -2208,6 +2331,9 @@ function MockScreen({ stage, substage }: { stage: string; substage?: string }) {
       case "BASIC_DETAILS_CAPTURED":
         return "Basic details form completed confirmation.";
       case "SELFIE":
+        if (sub.includes("LIVELINESSFAILURE") || sub.includes("LIVELINESS FAILURE")) {
+          return "Selfie liveliness check failed. Ask user to remove obstructions and ensure proper lighting.";
+        }
         return "Selfie capture screen requesting camera access.";
       case "KYC_VALIDATION":
         if (sub.includes("FAILED")) {

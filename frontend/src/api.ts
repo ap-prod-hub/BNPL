@@ -196,6 +196,23 @@ export function fetchStuckLeads(stage: string, substage: string, hours: number) 
   );
 }
 
+export function fetchSubstageObservability(stage: string, substage: string, window: string) {
+  const params = new URLSearchParams({ stage, substage, window });
+  return request<{
+    stage: string;
+    substage: string;
+    window: string;
+    apis: {
+      api_name: string;
+      p99_ms?: number;
+      p95_ms?: number;
+      avg_response_ms?: number;
+      avg_screen_time_ms?: number;
+      sample_count: number;
+    }[];
+  }>(`/observability/substage?${params.toString()}`);
+}
+
 export function fetchLead(id: string) {
   return request<{
     lead: { id: string; name: string; email: string; created_at: string };

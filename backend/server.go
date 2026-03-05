@@ -24,6 +24,7 @@ func (s *Server) routes() http.Handler {
     mux.HandleFunc("/api/metrics/yesterday", s.withAuth(s.handleYesterdayMetrics, RoleViewer))
     mux.HandleFunc("/api/metrics/dropoffs", s.withAuth(s.handleDropoffMetrics, RoleViewer))
     mux.HandleFunc("/api/stages", s.withAuth(s.handleStages, RoleViewer))
+    mux.HandleFunc("/api/observability/substage", s.withAuth(s.handleSubstageObservability, RoleViewer))
     mux.HandleFunc("/api/leads/by-stage", s.withAuth(s.handleLeadsByStage, RoleViewer))
     mux.HandleFunc("/api/leads/stuck", s.withAuth(s.handleLeadsStuck, RoleViewer))
     mux.HandleFunc("/api/leads/", s.withAuth(s.handleLeadDeepDive, RoleViewer))

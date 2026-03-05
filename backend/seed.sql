@@ -198,6 +198,8 @@ INSERT INTO funnel_stages (stage, substage, stage_order, substage_order) VALUES
 ('MPIN_SET', 'MPIN setup failure', 29, 10);
 
 INSERT INTO customers (id, name, email, created_at) VALUES
+('lead_1010', 'Priya Agarwal', 'priya@example.com', '2026-02-05T11:00:00Z'),
+('lead_1011', 'Karan Bhat', 'karan@example.com', '2026-02-06T09:30:00Z'),
 ('lead_1001', 'Aarav Singh', 'aarav@example.com', '2026-01-20T10:00:00Z'),
 ('lead_1002', 'Diya Patel', 'diya@example.com', '2026-01-21T10:00:00Z'),
 ('lead_1003', 'Ishaan Rao', 'ishaan@example.com', '2026-01-22T10:00:00Z'),
@@ -290,7 +292,23 @@ INSERT INTO events (customer_id, domain, stage, substage, amount, status, create
 ('lead_1009', 'onboarding', 'LANDING_PAGE_VIEW', 'default', 0, 'viewed', '2026-02-06T10:08:00Z'),
 ('lead_1009', 'onboarding', 'BASIC_DETAILS_CAPTURED', 'default', 0, 'completed', '2026-02-06T10:14:00Z'),
 ('lead_1009', 'onboarding', 'BUREAU', 'IN_PROGRESS', 0, 'in_progress', '2026-02-06T10:20:00Z'),
-('lead_1009', 'onboarding', 'BRE', 'REQUESTED', 0, 'requested', '2026-02-06T10:26:00Z');
+('lead_1009', 'onboarding', 'BRE', 'REQUESTED', 0, 'requested', '2026-02-06T10:26:00Z'),
+
+('lead_1010', 'onboarding', 'APPLICATION_LOADED', 'default', 0, 'started', '2026-02-05T11:00:00Z'),
+('lead_1010', 'onboarding', 'LANDING_PAGE_VIEW', 'default', 0, 'viewed', '2026-02-05T11:02:00Z'),
+('lead_1010', 'onboarding', 'BASIC_DETAILS_CAPTURED', 'default', 0, 'completed', '2026-02-05T11:08:00Z'),
+('lead_1010', 'onboarding', 'BUREAU', 'IN_PROGRESS', 0, 'in_progress', '2026-02-05T11:12:00Z'),
+('lead_1010', 'onboarding', 'BRE', 'REQUESTED', 0, 'requested', '2026-02-05T11:16:00Z'),
+('lead_1010', 'onboarding', 'BRE', 'COMPLETED', 0, 'completed', '2026-02-05T11:20:00Z'),
+('lead_1010', 'onboarding', 'SELFIE', 'LivelinessFailure (unique numbers)', 0, 'failed', '2026-02-05T11:28:00Z'),
+
+('lead_1011', 'onboarding', 'APPLICATION_LOADED', 'default', 0, 'started', '2026-02-06T09:30:00Z'),
+('lead_1011', 'onboarding', 'LANDING_PAGE_VIEW', 'default', 0, 'viewed', '2026-02-06T09:32:00Z'),
+('lead_1011', 'onboarding', 'BASIC_DETAILS_CAPTURED', 'default', 0, 'completed', '2026-02-06T09:38:00Z'),
+('lead_1011', 'onboarding', 'BUREAU', 'IN_PROGRESS', 0, 'in_progress', '2026-02-06T09:42:00Z'),
+('lead_1011', 'onboarding', 'BRE', 'REQUESTED', 0, 'requested', '2026-02-06T09:46:00Z'),
+('lead_1011', 'onboarding', 'BRE', 'COMPLETED', 0, 'completed', '2026-02-06T09:50:00Z'),
+('lead_1011', 'onboarding', 'SELFIE', 'LivelinessFailure (unique numbers)', 0, 'failed', '2026-02-06T09:58:00Z');
 
 INSERT INTO notifications (type, message, severity, created_at, read) VALUES
 ('info', 'BNPL Insights seed data loaded', 'low', '2026-02-05T12:35:00Z', 0);
